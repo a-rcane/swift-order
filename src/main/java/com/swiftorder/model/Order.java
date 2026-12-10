@@ -1,5 +1,7 @@
 package model;
 
+import payment.PaymentStrategy;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -9,12 +11,42 @@ public class Order {
     private String customerEmail;
     private final List<OrderItem> orderItemList = new ArrayList<>();
     private Status status;
+    private String upiId;
+    private String cardNumber;
+    private String giftCardNumber;
+    private double giftCardBalance;
 
     public Order(String orderId, String customerEmail) {
         this.orderId = orderId;
         this.customerEmail = customerEmail;
         this.status = Status.CREATED;
     }
+
+    public String getCustomerEmail() { return customerEmail; }
+
+    public void setCustomerEmail(String customerEmail) { this.customerEmail = customerEmail; }
+
+    public List<OrderItem> getOrderItemList() { return orderItemList; }
+
+    public Status getStatus() { return status; }
+
+    public void setStatus(Status status) { this.status = status; }
+
+    public String getUpiId() { return upiId; }
+
+    public void setUpiId(String upiId) { this.upiId = upiId; }
+
+    public String getCardNumber() { return cardNumber; }
+
+    public void setCardNumber(String cardNumber) { this.cardNumber = cardNumber; }
+
+    public String getGiftCardNumber() { return giftCardNumber; }
+
+    public void setGiftCardNumber(String giftCardNumber) { this.giftCardNumber = giftCardNumber; }
+
+    public double getGiftCardBalance() { return giftCardBalance; }
+
+    public void setGiftCardBalance(double giftCardBalance) { this.giftCardBalance = giftCardBalance; }
 
     public void updateEmail(String email) {
         this.customerEmail = email;
@@ -24,9 +56,7 @@ public class Order {
         this.status = status;
     }
 
-    public String getOrderId() {
-        return this.orderId;
-    }
+    public String getOrderId() { return this.orderId; }
 
     public void addItemToOrder(OrderItem orderItem) {
         this.orderItemList.add(orderItem);
@@ -37,48 +67,14 @@ public class Order {
     }
 
     public Double calculateTotal() {
-        final Double[] total = {0d};
-        this.orderItemList.forEach(orderItem -> {
-            total[0] +=orderItem.getSubTotal();
-        });
-
-        return total[0];
+        return this.orderItemList.stream().mapToDouble(OrderItem::getSubTotal).sum();
     }
 
-    public void checkout(PaymentType paymentType) {
-        Double orderTotal = calculateTotal();
-        Double paymentCharges;
-        try {
-            paymentCharges = fetchPaymentCharges(paymentType);
-        } catch (Exception e) {
-            System.out.println("Invalid payment, order failed");
-            this.status = Status.FAILED;
-            return;
-        }
-        Double txnAmount = orderTotal + paymentCharges;
-        this.status = Status.PAID;
-        try {
+    public void checkout(PaymentStrategy paymentStrategy) {
+        PaymentReceipt paymentReceipt = paymentStrategy.checkout(this);
+        System.out.println(paymentReceipt.toString());
+        if(paymentReceipt.getPaymentState().equals(PaymentState.COMPLETED))
             sendNotification(NotificationType.EMAIL);
-        } catch (Exception e) {
-            System.out.println("Unsupported notification");
-        }
-    }
-
-    private Double fetchPaymentCharges(PaymentType paymentType) throws RuntimeException{
-        switch (paymentType) {
-            case UPI -> {
-                return 10d;
-            }
-            case CARD -> {
-                return 12d;
-            }
-            case GIFT_CARD -> {
-                return 2d;
-            }
-            default -> {
-                throw new RuntimeException("unsupported payment");
-            }
-        }
     }
 
     private void sendNotification(NotificationType notificationType) throws RuntimeException{
@@ -100,12 +96,16 @@ public class Order {
 
     @Override
     public String toString() {
-        return "Order object => {" +
-                "orderId:'" + this.orderId + '\'' +
-                ", customerEmail:'" + this.customerEmail + '\''+
-                ", state:'" + this.status + '\''+
-                ", orderItemList:'" + this.orderItemList + '\''+
-                '}'
-                ;
+        return "Order{" +
+                "orderId='" + orderId + '\'' +
+                ", customerEmail='" + customerEmail + '\'' +
+                ", orderItemList=" + orderItemList +
+                ", status=" + status +
+                ", upiId='" + upiId + '\'' +
+                ", cardNumber='" + cardNumber + '\'' +
+                ", giftCardNumber='" + giftCardNumber + '\'' +
+                ", giftCardBalance=" + giftCardBalance +
+                ", totalAmount=" + calculateTotal() +
+                '}';
     }
 }

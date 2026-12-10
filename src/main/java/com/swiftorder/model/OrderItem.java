@@ -2,10 +2,10 @@ package model;
 
 public class OrderItem {
     private final String name;
-    private final Double price;
-    private Integer quantity;
+    private final double price;
+    private int quantity;
 
-    public OrderItem(String name, Double price, Integer quantity) {
+    public OrderItem(String name, double price, int quantity) {
         this.name = name;
         this.price = price;
         this.quantity = quantity;
@@ -15,21 +15,20 @@ public class OrderItem {
         return this.name;
     }
 
-    public void updateQuantity(Integer quantity) {
+    public void updateQuantity(int quantity) {
         this.quantity = quantity;
     }
 
-    public Double getSubTotal() {
+    public double getSubTotal() {
         return price*quantity;
     }
 
     @Override
     public String toString() {
-        return "OrderItem object => {" +
-                "name:'" + this.name + '\'' +
-                ", price:'" + this.price + '\''+
-                ", quantity:'" + this.quantity + '\''+
-                '}'
-                ;
+        return "OrderItem{" +
+                "name='" + name + '\'' +
+                ", price=" + price +
+                ", quantity=" + quantity +
+                '}';
     }
 }
